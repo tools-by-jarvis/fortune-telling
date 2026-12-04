@@ -16,7 +16,7 @@ const ZiWei = (() => {
     0x04bd8, 0x04ae0, 0x0a570, 0x054d5, 0x0d260, 0x0d950, 0x16554, 0x056a0, 0x09ad0, 0x055d2, // 1900-1909
     0x04ae0, 0x0a5b6, 0x0a4d0, 0x0d250, 0x1d255, 0x0b540, 0x0d6a0, 0x0ada2, 0x095b0, 0x14977, // 1910-1919
     0x04970, 0x0a4b0, 0x0b4b5, 0x06a50, 0x06d40, 0x1ab54, 0x02b60, 0x09570, 0x052f2, 0x04970, // 1920-1929
-    0x06566, 0x0d4a0, 0x0ea50, 0x06e95, 0x05ad0, 0x02b60, 0x186e3, 0x092e0, 0x1c8d7, 0x0c950, // 1930-1939
+    0x06566, 0x0d4a0, 0x0ea50, 0x16a95, 0x05ad0, 0x02b60, 0x186e3, 0x092e0, 0x1c8d7, 0x0c950, // 1930-1939
     0x0d4a0, 0x1d8a6, 0x0b550, 0x056a0, 0x1a5b4, 0x025d0, 0x092d0, 0x0d2b2, 0x0a950, 0x0b557, // 1940-1949
     0x06ca0, 0x0b550, 0x15355, 0x04da0, 0x0a5b0, 0x14573, 0x052b0, 0x0a9a8, 0x0e950, 0x06aa0, // 1950-1959
     0x0aea6, 0x0ab50, 0x04b60, 0x0aae4, 0x0a570, 0x05260, 0x0f263, 0x0d950, 0x05b57, 0x056a0, // 1960-1969
@@ -32,7 +32,7 @@ const ZiWei = (() => {
     0x092e0, 0x0d2e3, 0x0c960, 0x0d557, 0x0d4a0, 0x0da50, 0x05d55, 0x056a0, 0x0a6d0, 0x055d4, // 2060-2069
     0x052d0, 0x0a9b8, 0x0a950, 0x0b4a0, 0x0b6a6, 0x0ad50, 0x055a0, 0x0aba4, 0x0a5b0, 0x052b0, // 2070-2079
     0x0b273, 0x06930, 0x07337, 0x06aa0, 0x0ad50, 0x14b55, 0x04b60, 0x0a570, 0x054e4, 0x0d160, // 2080-2089
-    0x0e968, 0x0d520, 0x0daa0, 0x16aa6, 0x056d0, 0x04ae0, 0x0a9d4, 0x0a4d0, 0x0d150, 0x0f252, // 2090-2099
+    0x0e968, 0x0d520, 0x0daa0, 0x16aa6, 0x056d0, 0x04ae0, 0x0a9d4, 0x0a2d0, 0x0d150, 0x0f252, // 2090-2099
     0x0d520 // 2100
   ];
 
@@ -102,9 +102,10 @@ const ZiWei = (() => {
    */
   function solarToLunar(sy, sm, sd) {
     // Calculate days from 1900-01-31 (Lunar 1900-01-01)
-    const baseDate = new Date(1900, 0, 31); // Jan 31, 1900
-    const targetDate = new Date(sy, sm - 1, sd);
-    let offset = Math.floor((targetDate - baseDate) / 86400000);
+    // 用 UTC 算天數，避免夏令時間（台灣 1945–1979 曾實施）造成少一天
+    const baseDate = Date.UTC(1900, 0, 31); // Jan 31, 1900
+    const targetDate = Date.UTC(sy, sm - 1, sd);
+    let offset = Math.round((targetDate - baseDate) / 86400000);
 
     // Find lunar year
     let lunarY = 1900;
@@ -183,7 +184,7 @@ const ZiWei = (() => {
   const MAIN_STARS_FU = ['天府','太陰','貪狼','巨門','天相','天梁','七殺','破軍'];
 
   // 紫微系 offsets from 紫微 (counterclockwise = decreasing)
-  const ZI_OFFSETS = [0, -1, -3, -4, -5, -7];
+  const ZI_OFFSETS = [0, -1, -3, -4, -5, -8]; // 廉貞在紫微順數第五位（逆數 8）
   // 天府系 offsets from 天府 (clockwise = increasing)
   const FU_OFFSETS = [0, 1, 2, 3, 4, 5, 6, 10];
 
@@ -236,10 +237,12 @@ const ZiWei = (() => {
   function youBiPos(month) { return ((10 - month + 1) % 12 + 12) % 12; }
 
   // ===== 天魁天鉞 (by year stem) =====
-  // 天魁(貴人): 甲→丑, 乙→子, 丙→亥, 丁→酉, 戊→丑, 己→子, 庚→丑, 辛→午, 壬→卯, 癸→卯
-  const TIAN_KUI = [1, 0, 11, 9, 1, 0, 1, 6, 3, 3];
-  // 天鉞(貴人): 甲→未, 乙→申, 丙→酉, 丁→亥, 戊→未, 己→申, 庚→未, 辛→寅, 壬→巳, 癸→巳
-  const TIAN_YUE = [7, 8, 9, 11, 7, 8, 7, 2, 5, 5];
+  // 天魁(貴人): 甲→丑, 乙→子, 丙→亥, 丁→亥, 戊→丑, 己→子, 庚→丑, 辛→午, 壬→卯, 癸→卯
+  const TIAN_KUI = [1, 0, 11, 11, 1, 0, 1, 6, 3, 3];
+  // 天鉞(貴人): 甲→未, 乙→申, 丙→酉, 丁→酉, 戊→未, 己→申, 庚→未, 辛→寅, 壬→巳, 癸→巳
+  const TIAN_YUE = [7, 8, 9, 9, 7, 8, 7, 2, 5, 5];
+  // 天馬 (by year branch): 寅午戌→申, 申子辰→寅, 巳酉丑→亥, 亥卯未→巳
+  const TIAN_MA = [2, 11, 8, 5, 2, 11, 8, 5, 2, 11, 8, 5];
 
   // ===== 祿存擎羊陀羅 (by year stem) =====
   // 祿存: 甲→寅, 乙→卯, 丙→巳, 丁→午, 戊→巳, 己→午, 庚→申, 辛→酉, 壬→亥, 癸→子
@@ -279,23 +282,25 @@ const ZiWei = (() => {
   // ===== Star Brightness Tables =====
   // Format: star name → array of 12 values (子 through 亥)
   // 廟=5, 旺=4, 得地=3, 利=2(平和), 不得地=1(平), 落陷=0
+  // 子→亥 十二宮亮度（廟 旺 得 利 平 不 陷），與正式排盤／iztro 通行版一致
   const BRIGHTNESS = {
-    '紫微': [3,5,1,2,5,3,5,3,1,2,5,3],
-    '天機': [3,1,5,4,2,0,3,1,5,4,2,0],
-    '太陽': [0,1,3,5,5,4,5,3,2,1,0,0],
-    '武曲': [5,3,2,1,5,2,5,3,2,1,5,2],
-    '天同': [5,1,0,3,2,1,5,1,0,3,2,4],
-    '廉貞': [2,1,5,0,2,3,2,1,5,0,2,3],
-    '天府': [5,4,5,3,2,5,3,4,5,3,2,5],
-    '太陰': [5,5,4,3,2,1,0,0,1,2,3,4],
-    '貪狼': [4,3,5,2,0,5,4,3,5,2,0,5],
-    '巨門': [4,5,3,2,1,5,4,5,3,2,1,5],
-    '天相': [5,3,2,0,5,4,5,3,2,0,5,4],
-    '天梁': [5,4,0,2,3,5,5,4,0,2,3,5],
-    '七殺': [5,3,4,2,1,5,5,3,4,2,1,5],
-    '破軍': [4,0,5,2,1,3,4,0,5,2,1,3],
+    '紫微': '平廟旺旺得旺廟廟旺旺得旺',
+    '天機': '廟陷得旺利平廟陷得旺利平',
+    '太陽': '陷不旺廟旺旺旺得得平不陷',
+    '武曲': '旺廟得利廟平旺廟得利廟平',
+    '天同': '旺不利平平廟陷不旺平平廟',
+    '廉貞': '平利廟平利陷平利廟平利陷',
+    '天府': '廟廟廟得廟得旺廟得旺廟得',
+    '太陰': '廟廟旺陷陷陷不不利旺旺廟',
+    '貪狼': '旺廟平利廟陷旺廟平利廟陷',
+    '巨門': '旺不廟廟陷旺旺不廟廟陷旺',
+    '天相': '廟廟廟陷得得廟得廟陷得得',
+    '天梁': '廟旺廟廟廟陷廟旺陷得廟陷',
+    '七殺': '旺廟廟旺廟平旺廟廟旺廟平',
+    '破軍': '廟旺得陷旺平廟旺得陷旺平',
   };
-  const BRIGHTNESS_NAMES = ['落陷','不得地','平和','得地','旺','廟'];
+  const BRIGHT_FULL = { '廟': '廟', '旺': '旺', '得': '得地', '利': '利', '平': '平', '不': '不得地', '陷': '落陷' };
+  const BRIGHT_IDX = { '廟': 5, '旺': 4, '得': 3, '利': 2, '平': 1, '不': 1, '陷': 0 };
 
   // ===== Core Calculation =====
 
@@ -303,14 +308,10 @@ const ZiWei = (() => {
    * Get 紫微星 position (地支 index 0-11)
    */
   function getZiweiPos(ju, day) {
+    // 生日 ÷ 局數：商 q（不足補 v）；從寅起數 q 格，v 為單數逆退 v 格、雙數順進 v 格
     const q = Math.ceil(day / ju);
-    const v = q * ju - day; // virtual excess
-    let pos;
-    if (v % 2 === 0) {
-      pos = 2 + q - 1 - v / 2;
-    } else {
-      pos = 2 + q - 1 + (v + 1) / 2;
-    }
+    const v = q * ju - day;
+    const pos = 2 + q - 1 + (v % 2 === 0 ? v : -v);
     return ((pos % 12) + 12) % 12;
   }
 
@@ -378,8 +379,10 @@ const ZiWei = (() => {
     const lunar = solarToLunar(solarYear, solarMonth, solarDay);
 
     // Step 2: 命宮 and 身宮
-    const mingZhi = getMingGongZhi(lunar.month, hourIdx);
-    const shenZhi = getShenGongZhi(lunar.month, hourIdx);
+    // 閏月：16 日(含)以後視為下個月安星，15 日以前照本月（與正式排盤一致）
+    const starMonth = lunar.isLeap && lunar.day > 15 ? (lunar.month % 12) + 1 : lunar.month;
+    const mingZhi = getMingGongZhi(starMonth, hourIdx);
+    const shenZhi = getShenGongZhi(starMonth, hourIdx);
 
     // Step 3: Palace 天干
     const palaceGans = getPalaceGan(lunar.yearGanIdx);
@@ -422,12 +425,12 @@ const ZiWei = (() => {
     for (let i = 0; i < MAIN_STARS_ZI.length; i++) {
       const pos = ((ziweiPos + ZI_OFFSETS[i]) % 12 + 12) % 12;
       const starName = MAIN_STARS_ZI[i];
-      const bright = BRIGHTNESS[starName] ? BRIGHTNESS[starName][pos] : 3;
+      const b = BRIGHTNESS[starName] ? BRIGHTNESS[starName][pos] : '';
       palaces[pos].stars.push({
         name: starName,
         type: 'main',
-        brightness: BRIGHTNESS_NAMES[bright],
-        brightIdx: bright,
+        brightness: BRIGHT_FULL[b] || '',
+        brightIdx: b ? BRIGHT_IDX[b] : -1,
         hua: [],
       });
     }
@@ -436,12 +439,12 @@ const ZiWei = (() => {
     for (let i = 0; i < MAIN_STARS_FU.length; i++) {
       const pos = ((tianfuPos + FU_OFFSETS[i]) % 12 + 12) % 12;
       const starName = MAIN_STARS_FU[i];
-      const bright = BRIGHTNESS[starName] ? BRIGHTNESS[starName][pos] : 3;
+      const b = BRIGHTNESS[starName] ? BRIGHTNESS[starName][pos] : '';
       palaces[pos].stars.push({
         name: starName,
         type: 'main',
-        brightness: BRIGHTNESS_NAMES[bright],
-        brightIdx: bright,
+        brightness: BRIGHT_FULL[b] || '',
+        brightIdx: b ? BRIGHT_IDX[b] : -1,
         hua: [],
       });
     }
@@ -452,13 +455,15 @@ const ZiWei = (() => {
     // 文曲
     addStar(palaces, WEN_QU[hourIdx], '文曲', 'aux');
     // 左輔
-    addStar(palaces, zuoFuPos(lunar.month), '左輔', 'aux');
+    addStar(palaces, zuoFuPos(starMonth), '左輔', 'aux');
     // 右弼
-    addStar(palaces, youBiPos(lunar.month), '右弼', 'aux');
+    addStar(palaces, youBiPos(starMonth), '右弼', 'aux');
     // 天魁
     addStar(palaces, TIAN_KUI[lunar.yearGanIdx], '天魁', 'aux');
     // 天鉞
     addStar(palaces, TIAN_YUE[lunar.yearGanIdx], '天鉞', 'aux');
+    // 天馬
+    addStar(palaces, TIAN_MA[lunar.yearZhiIdx], '天馬', 'aux');
 
     // Step 8: Place 煞星
     // 祿存
@@ -523,7 +528,7 @@ const ZiWei = (() => {
       // Basic info
       solarDate: `${solarYear}年${solarMonth}月${solarDay}日`,
       lunarDate: `農曆${lunar.year}年${lunar.isLeap ? '閏' : ''}${lunar.month}月${lunar.day}日`,
-      lunarDateCN: `農曆${chineseMonth(lunar.month)}月${chineseDay(lunar.day)}`,
+      lunarDateCN: `農曆${lunar.isLeap ? '閏' : ''}${chineseMonth(lunar.month)}月${chineseDay(lunar.day)}`,
       hourName: SHI_CHEN_LABELS[hourIdx],
       gender,
 
