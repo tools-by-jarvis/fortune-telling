@@ -170,7 +170,7 @@ const ZiWei = (() => {
 
   const SHI_CHEN_NAMES = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
   const SHI_CHEN_LABELS = [
-    '子時(23-01)','丑時(01-03)','寅時(03-05)','卯時(05-07)',
+    '早子時(00-01)','丑時(01-03)','寅時(03-05)','卯時(05-07)',
     '辰時(07-09)','巳時(09-11)','午時(11-13)','未時(13-15)',
     '申時(15-17)','酉時(17-19)','戌時(19-21)','亥時(21-23)'
   ];
@@ -375,6 +375,14 @@ const ZiWei = (() => {
    * Main calculation function
    */
   function calculate(solarYear, solarMonth, solarDay, hourIdx, gender) {
+    // 2026-12-07 晚子時（hourIdx=12，23:00-23:59）：整個日期往後一天、用子時排（與天機正式排盤 ziwei.py 12/06 規則一致）
+    const origDate = `${solarYear}年${solarMonth}月${solarDay}日`;
+    const lateZi = hourIdx === 12;
+    if (lateZi) {
+      const nd = new Date(Date.UTC(solarYear, solarMonth - 1, solarDay + 1));
+      solarYear = nd.getUTCFullYear(); solarMonth = nd.getUTCMonth() + 1; solarDay = nd.getUTCDate();
+      hourIdx = 0;
+    }
     // Step 1: Solar to Lunar
     const lunar = solarToLunar(solarYear, solarMonth, solarDay);
 
@@ -508,6 +516,9 @@ const ZiWei = (() => {
         : ((mingZhi - i) % 12 + 12) % 12;
       palaces[zhi].daXianStart = ju + i * 10;
       palaces[zhi].daXianEnd = ju + i * 10 + 9;
+      // 2026-12-07：大限歲數是虛歲（農曆出生年＝1 歲），直接給西元起訖年
+      palaces[zhi].daXianYearStart = lunar.year + ju + i * 10 - 1;
+      palaces[zhi].daXianYearEnd = lunar.year + ju + i * 10 + 8;
     }
 
     // Step 11: 命主 & 身主
@@ -526,10 +537,10 @@ const ZiWei = (() => {
 
     return {
       // Basic info
-      solarDate: `${solarYear}年${solarMonth}月${solarDay}日`,
+      solarDate: origDate,
       lunarDate: `農曆${lunar.year}年${lunar.isLeap ? '閏' : ''}${lunar.month}月${lunar.day}日`,
       lunarDateCN: `農曆${lunar.isLeap ? '閏' : ''}${chineseMonth(lunar.month)}月${chineseDay(lunar.day)}`,
-      hourName: SHI_CHEN_LABELS[hourIdx],
+      hourName: lateZi ? '晚子時(23-24，以隔天子時排)' : SHI_CHEN_LABELS[hourIdx],
       gender,
 
       // Year info
@@ -657,8 +668,9 @@ const ZiWei = (() => {
     interp.pattern = patterns.join('\n\n');
 
     // 大限概述
+    // 2026-12-07：目前大限用虛歲（今年農曆年 − 出生農曆年 + 1）比對，原本用西元年相減會差一歲
     const now = new Date();
-    const age = now.getFullYear() - parseInt(result.solarDate);
+    const age = solarToLunar(now.getFullYear(), now.getMonth() + 1, now.getDate()).year - result.lunar.year + 1;
     let currentDaXian = null;
     for (let i = 0; i < 12; i++) {
       if (result.palaces[i].daXianStart <= age && age <= result.palaces[i].daXianEnd) {
@@ -669,7 +681,7 @@ const ZiWei = (() => {
 
     if (currentDaXian) {
       const dxStars = currentDaXian.stars.filter(s => s.type === 'main').map(s => s.name);
-      interp.daXian = `目前正行${currentDaXian.palaceName}（${currentDaXian.ganZhi}）大限（${currentDaXian.daXianStart}-${currentDaXian.daXianEnd}歲）。` +
+      interp.daXian = `目前正行${currentDaXian.palaceName}（${currentDaXian.ganZhi}）大限（虛歲 ${currentDaXian.daXianStart}-${currentDaXian.daXianEnd}，西元 ${currentDaXian.daXianYearStart}-${currentDaXian.daXianYearEnd}）。` +
         (dxStars.length > 0 ? `此限有${dxStars.join('、')}主事。` : '此限無主星，借對宮力量。');
     } else {
       interp.daXian = '大限資訊計算中...';

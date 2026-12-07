@@ -53,7 +53,7 @@
           <div class="form-group">
             <label>時辰</label>
             <select id="birth-hour">
-              <option value="0">子時 (23-01)</option><option value="1">丑時 (01-03)</option>
+              <option value="23">晚子時 (23-24，日柱算隔天)</option><option value="0">早子時 (00-01)</option><option value="1">丑時 (01-03)</option>
               <option value="3">寅時 (03-05)</option><option value="5">卯時 (05-07)</option>
               <option value="7">辰時 (07-09)</option><option value="9">巳時 (09-11)</option>
               <option value="11">午時 (11-13)</option><option value="13">未時 (13-15)</option>
@@ -198,9 +198,9 @@
       }, 600);
 
       setTimeout(() => {
-        let dyHtml = `<p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem;">${r.daYun.forward?'順行':'逆行'}，${r.daYun.startAge}歲起運</p><div class="dayun-timeline">`;
+        let dyHtml = `<p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem;">${r.daYun.forward?'順行':'逆行'}，${r.daYun.startAge}歲起運（${r.daYun.startDetail}）</p><div class="dayun-timeline">`;
         r.daYun.list.forEach(dy => {
-          dyHtml += `<div class="dayun-card"><div class="dy-gz">${dy.text}</div><div class="dy-age">${dy.startAge}-${dy.endAge}歲</div><div class="dy-year">${dy.startYear}年起</div></div>`;
+          dyHtml += `<div class="dayun-card"><div class="dy-gz">${dy.text}</div><div class="dy-age">${dy.startAge}-${dy.endAge}歲</div><div class="dy-year">${dy.startText}交運</div></div>`;
         });
         dyHtml += '</div>';
         showBox('dayun-box', '🔄 大運流年', dyHtml);

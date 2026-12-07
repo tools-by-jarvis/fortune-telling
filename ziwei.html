@@ -258,7 +258,7 @@
           <div class="form-group">
             <label>時辰</label>
             <select id="birth-hour">
-              <option value="0">子時 (23-01)</option><option value="1">丑時 (01-03)</option>
+              <option value="12">晚子時 (23-24，以隔天子時排)</option><option value="0">早子時 (00-01)</option><option value="1">丑時 (01-03)</option>
               <option value="2">寅時 (03-05)</option><option value="3">卯時 (05-07)</option>
               <option value="4" selected>辰時 (07-09)</option><option value="5">巳時 (09-11)</option>
               <option value="6">午時 (11-13)</option><option value="7">未時 (13-15)</option>
@@ -480,7 +480,7 @@
       const body = document.getElementById('palace-modal-body');
 
       let html = `<div class="palace-detail-title">${p.palaceName}（${p.ganZhi}）${p.isMing ? '★ 命宮' : ''}${p.isShen ? '◆ 身宮' : ''}</div>`;
-      html += `<p>大限：${p.daXianStart} - ${p.daXianEnd} 歲</p>`;
+      html += `<p>大限：虛歲 ${p.daXianStart} - ${p.daXianEnd}（西元 ${p.daXianYearStart} - ${p.daXianYearEnd}）</p>`;
 
       // List all stars
       const mainStars = p.stars.filter(s => s.type === 'main');

@@ -7,13 +7,19 @@ const BaZi = (() => {
    * Main calculation entry point
    */
   function calculate(year, month, day, hour, gender) {
+    // 年柱、月柱、起運依實際出生時刻（含 23 點）對交節
     const yp = Lunar.yearPillar(year, month, day, hour);
     const mp = Lunar.monthPillar(year, month, day, hour, yp.ganIdx);
-    const dp = Lunar.dayPillar(year, month, day);
-
-    // Handle 子時 (23:00) - day may advance for early 子時
-    let adjustedHour = hour;
-    const hp = Lunar.hourPillar(adjustedHour, dp.ganIdx);
+    // 2026-12-07 晚子時（23:00-23:59）：天機定案「子初換日」——日柱、時柱都用隔天子時（與 bazi_tool.py 一致）
+    let dp, hp;
+    if (hour === 23) {
+      const nd = new Date(Date.UTC(year, month - 1, day + 1));
+      dp = Lunar.dayPillar(nd.getUTCFullYear(), nd.getUTCMonth() + 1, nd.getUTCDate());
+      hp = Lunar.hourPillar(0, dp.ganIdx);
+    } else {
+      dp = Lunar.dayPillar(year, month, day);
+      hp = Lunar.hourPillar(hour, dp.ganIdx);
+    }
 
     const pillars = [yp, mp, dp, hp];
 
@@ -170,7 +176,8 @@ const BaZi = (() => {
 
     // Starting age (simplified: typically 1-9 based on birth proximity to nearest solar term)
     // Simplified calculation: count days to next/prev 節氣, divide by 3 = starting age
-    const startAge = calculateStartAge(year, month, day, hour, forward);
+    const st = calculateStartAge(year, month, day, hour, forward);
+    const startAge = st.age;
 
     // Generate 8 大運 periods
     const daYunList = [];
@@ -187,7 +194,9 @@ const BaZi = (() => {
       }
 
       const age = startAge + i * 10;
-      const calYear = year + age;
+      // 2026-12-07：交運年月日照實算（原本「出生年＋歲數」會差到一年）
+      const sd = new Date(st.date.getFullYear() + i * 10, st.date.getMonth(), st.date.getDate());
+      const calYear = sd.getFullYear();
 
       daYunList.push({
         ganIdx: currentGanIdx,
@@ -196,11 +205,12 @@ const BaZi = (() => {
         startAge: age,
         endAge: age + 9,
         startYear: calYear,
+        startText: `${sd.getFullYear()}/${sd.getMonth() + 1}/${sd.getDate()}`,
         wuxing: Lunar.ganWuXing(currentGanIdx) + Lunar.zhiWuXing(currentZhiIdx)
       });
     }
 
-    return { forward, startAge, list: daYunList };
+    return { forward, startAge, startDetail: `${st.y}歲${st.m}個月${st.d}天，${st.date.getFullYear()}/${st.date.getMonth() + 1}/${st.date.getDate()} 交運`, list: daYunList };
   }
 
   function calculateStartAge(year, month, day, hour, forward) {
@@ -220,11 +230,21 @@ const BaZi = (() => {
         if (allBounds[i].date < dt) { target = allBounds[i]; break; }
       }
     }
-    if (!target) return 3;
+    if (!target) return { age: 3, y: 3, m: 0, d: 0, date: new Date(year + 3, month - 1, day) };
 
-    const daysDiff = Math.abs(target.date - dt) / (24 * 3600 * 1000);
-    const age = Math.round(daysDiff / 3);
-    return Math.max(1, Math.min(age, 9));
+    // 2026-12-07：改用與 lunar_python（bazi_tool.py）相同的起運算法：三天＝一年、一天＝四個月、一個時辰＝十天
+    const start = forward ? dt : target.date, end = forward ? target.date : dt;
+    const zi = d => d.getHours() === 23 ? 11 : Math.floor((d.getHours() + 1) / 2) % 12;
+    let hourDiff = zi(end) - zi(start);
+    let dayDiff = Math.round((Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) / 86400000);
+    if (hourDiff < 0) { hourDiff += 12; dayDiff -= 1; }
+    const monthDiff = Math.floor(hourDiff * 10 / 30);
+    let mm = dayDiff * 4 + monthDiff;
+    const dd = hourDiff * 10 - monthDiff * 30;
+    const yy = Math.floor(mm / 12);
+    mm -= yy * 12;
+    const sdt = new Date(year + yy, month - 1 + mm, day + dd);
+    return { age: Math.max(1, yy + (mm >= 6 ? 1 : 0)), y: yy, m: mm, d: dd, date: sdt };
   }
 
   /**

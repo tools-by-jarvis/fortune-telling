@@ -229,9 +229,9 @@ const Guide = (() => {
     }
 
     // 大限 analysis
+    // 2026-12-07：目前大限用虛歲（今年農曆年 − 出生農曆年 + 1）
     const now = new Date();
-    const birthYear = parseInt(ziweiResult.solarDate);
-    const age = now.getFullYear() - birthYear;
+    const age = ZiWei.solarToLunar(now.getFullYear(), now.getMonth() + 1, now.getDate()).year - ziweiResult.lunar.year + 1;
     let currentDX = null;
     for (let i = 0; i < 12; i++) {
       if (ziweiResult.palaces[i].daXianStart <= age && age <= ziweiResult.palaces[i].daXianEnd) {
@@ -241,7 +241,7 @@ const Guide = (() => {
     }
 
     if (currentDX) {
-      analysis += `\n目前行${currentDX.palaceName}大限（${currentDX.daXianStart}-${currentDX.daXianEnd}歲）。`;
+      analysis += `\n目前行${currentDX.palaceName}大限（虛歲 ${currentDX.daXianStart}-${currentDX.daXianEnd}，西元 ${currentDX.daXianYearStart}-${currentDX.daXianYearEnd}）。`;
     }
 
     return { text: analysis, palace: targetPalace, daXian: currentDX };
